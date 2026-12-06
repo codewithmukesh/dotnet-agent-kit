@@ -233,7 +233,7 @@ Claude Code is the only platform the evals, hook tests and SessionStart hook cov
 dotnet-agent-kit/
 ├── CLAUDE.md                    # Instructions for developing THIS repo
 ├── AGENTS.md                    # Agent routing and orchestration
-├── agents/                      # 3 agents
+├── agents/                      # 4 agents
 ├── skills/                      # 37 skills (11 are slash-command workflows)
 ├── .claude/rules/               # 8 rules
 ├── templates/                   # 7 drop-in CLAUDE.md templates

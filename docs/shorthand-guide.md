@@ -51,13 +51,14 @@ For context discipline, parallel worktrees and subagent patterns, see `docs/clau
 
 ---
 
-## Agents (3)
+## Agents (4)
 
 | Agent | Triggers | Primary Skills |
 |-------|----------|---------------|
 | code-reviewer | "review this code", "PR review", "security review", "performance review", "conventions" | code-review, instinct-system |
 | build-error-resolver | Build failures, compilation errors | modern-csharp, build-fix |
 | refactor-cleaner | "clean up", "dead code", "refactor", "remove unused" | modern-csharp, de-sloppify |
+| backend-implementer | "implement spec", "implement the plan", "code this doc" | ef-core, minimal-api, error-handling, testing |
 
 Everything else (architecture, APIs, EF Core, testing, DevOps, console and desktop) is handled by skills that load on demand.
 

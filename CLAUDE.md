@@ -50,7 +50,7 @@ description: >
 
 ## Agent Structure
 
-Agents live at `agents/<agent-name>.md`. The kit keeps three (code-reviewer, build-error-resolver, refactor-cleaner). Add an agent only when it needs its own context or a tool restriction; domain knowledge belongs in a skill.
+Agents live at `agents/<agent-name>.md`. The kit keeps four (code-reviewer, build-error-resolver, refactor-cleaner, backend-implementer). Add an agent only when it needs its own context or a tool restriction; domain knowledge belongs in a skill.
 
 ### Frontmatter Schema (Required)
 

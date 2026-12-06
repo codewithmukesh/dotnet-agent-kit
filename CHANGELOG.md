@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`backend-implementer` agent.** Implements an approved spec, plan or design doc in a .NET 10 backend: entities, EF Core configuration and migrations, endpoints and handlers, unit tests for domain rules and integration tests for endpoints, then builds and tests until green. It stops and reports design gaps instead of guessing, and never applies migrations to a shared database. It runs in its own context so the main session can plan, hand off and review.
+
 ### Changed
 - **SQL Server is the kit's default database.** The starter, the `modular-monolith` template and the skills now plan, code and test against SQL Server instead of PostgreSQL.
   - Starter: `Microsoft.EntityFrameworkCore.SqlServer` 10.0.15 replaces Npgsql and `EFCore.NamingConventions` (tables and columns are PascalCase), `IVersioned` maps to a `rowversion` column as `ulong Version`, the outbox reads with `WITH (UPDLOCK, READPAST, ROWLOCK)` instead of `FOR UPDATE SKIP LOCKED`, `Payload` is `nvarchar(max)` instead of `jsonb`, and the AppHost uses `Aspire.Hosting.SqlServer`. Migrations for both modules were regenerated.

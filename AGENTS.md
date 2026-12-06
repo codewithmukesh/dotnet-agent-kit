@@ -2,7 +2,7 @@
 
 > This file defines how Claude Code routes work to the kit's agents and skills, and how they coordinate.
 
-The kit has three agents and 37 skills. Domain knowledge (architecture, APIs, EF Core, testing, DevOps, desktop) lives in skills that load on demand. An agent exists only where a separate context or a tool restriction pays for itself.
+The kit has four agents and 37 skills. Domain knowledge (architecture, APIs, EF Core, testing, DevOps, desktop) lives in skills that load on demand. An agent exists only where a separate context or a tool restriction pays for itself.
 
 ## Agent Roster
 
@@ -11,6 +11,7 @@ The kit has three agents and 37 skills. Domain knowledge (architecture, APIs, EF
 | code-reviewer | `agents/code-reviewer.md` | Read-only code review: correctness, maintainability, security, performance |
 | build-error-resolver | `agents/build-error-resolver.md` | Bounded build-fix loop |
 | refactor-cleaner | `agents/refactor-cleaner.md` | Dead code removal and cleanup, in an isolated worktree |
+| backend-implementer | `agents/backend-implementer.md` | Implements an approved spec or design doc with unit and integration tests |
 
 ## Routing Table
 
@@ -28,6 +29,7 @@ Match user intent to an agent or a skill. When more than one row matches, the fi
 | "clean up", "dead code", "unused code", "de-sloppify" | refactor-cleaner agent (`/de-sloppify`) | — |
 | "set up project", "folder structure", "architecture", "add module", "bounded context" | `architecture-advisor` skill | Default: `modular-slices` |
 | "plan", "design this", "how should I implement", "spec" | `/spec` | Questions first, then the plan |
+| "implement spec", "implement the plan", "code this doc", "build it from the design" | backend-implementer agent | Needs an approved spec or a settled doc; gaps are reported, not guessed |
 | "scaffold feature", "create feature", "add endpoint", "generate feature" | `/scaffold` | Loads `modular-slices` or the chosen architecture |
 | "create endpoint", "API route", "versioning", "rate limiting" | `minimal-api` skill | Add `openapi` for docs and Scalar |
 | "database", "migration", "query", "DbContext", "EF" | `ef-core` skill (`/migrate` for schema changes) | — |
@@ -58,6 +60,7 @@ Core skills load first.
 | code-reviewer | modern-csharp, code-review, instinct-system + contextual (loads skills for the code under review, such as modular-slices, authentication, caching, ef-core, error-handling) |
 | build-error-resolver | modern-csharp, build-fix + contextual: ef-core, dependency-injection |
 | refactor-cleaner | modern-csharp, de-sloppify + contextual: testing, ef-core |
+| backend-implementer | modern-csharp, ef-core, minimal-api, error-handling, testing + contextual: modular-slices, migrate, scaffold, tdd, authentication, resource-authorization, messaging |
 
 ## MCP Tool Preferences
 

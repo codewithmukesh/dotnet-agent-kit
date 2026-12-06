@@ -3,7 +3,7 @@
   <p align="center">
     <strong>A Claude Code plugin that makes Claude write .NET 10 the way your team would.</strong>
     <br />
-    37 skills &bull; 3 agents &bull; 8 rules &bull; 24 MCP tools &bull; guard hooks. Built for .NET 10 and C# 14.
+    37 skills &bull; 4 agents &bull; 8 rules &bull; 24 MCP tools &bull; guard hooks. Built for .NET 10 and C# 14.
   </p>
 </p>
 
@@ -120,7 +120,7 @@ Eleven are the workflows above. The other 26 are knowledge skills that Claude lo
 | Workflows | `dotnet-init`, `spec`, `scaffold`, `verify`, `build-fix`, `code-review`, `de-sloppify`, `migrate`, `wrap-up`, `doctor` |
 | Learning | `instinct-system` |
 
-## Agents (3)
+## Agents (4)
 
 Domain knowledge lives in skills. Agents exist only where a separate context or a tool restriction earns its cost.
 
@@ -129,6 +129,7 @@ Domain knowledge lives in skills. Agents exist only where a separate context or 
 | [code-reviewer](agents/code-reviewer.md) | Read-only review of correctness, security and performance. Learns your conventions across sessions |
 | [build-error-resolver](agents/build-error-resolver.md) | Parse errors, fix, rebuild until green |
 | [refactor-cleaner](agents/refactor-cleaner.md) | Dead code and cleanup in an isolated worktree |
+| [backend-implementer](agents/backend-implementer.md) | Implement an approved spec or design doc: data, endpoints, unit and integration tests, build green |
 
 ## Rules (8)
 

@@ -64,7 +64,7 @@ Claude Code merged slash commands into skills — there is no `commands/` direct
 
 ### Agents
 
-Agents in `agents/` are specialist subagents. The kit keeps three (code-reviewer, build-error-resolver, refactor-cleaner). Add one only when the work needs its own context or a tool restriction; domain knowledge belongs in a skill.
+Agents in `agents/` are specialist subagents. The kit keeps four (code-reviewer, build-error-resolver, refactor-cleaner, backend-implementer). Add one only when the work needs its own context or a tool restriction; domain knowledge belongs in a skill.
 
 **Agent requirements:**
 - YAML frontmatter with `name` (matches file name) and `description` (include concrete trigger scenarios — Claude routes delegation on this)
