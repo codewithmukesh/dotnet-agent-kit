@@ -8,7 +8,7 @@ internal sealed class Product : IVersioned
     public decimal Price { get; set; }
     public int Stock { get; set; }
     public int Reserved { get; private set; }
-    public uint Version { get; private set; }
+    public ulong Version { get; private set; }
 
     public int Available => Stock - Reserved;
 

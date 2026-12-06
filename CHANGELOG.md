@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **SQL Server is the kit's default database.** The starter, the `modular-monolith` template and the skills now plan, code and test against SQL Server instead of PostgreSQL.
+  - Starter: `Microsoft.EntityFrameworkCore.SqlServer` 10.0.15 replaces Npgsql and `EFCore.NamingConventions` (tables and columns are PascalCase), `IVersioned` maps to a `rowversion` column as `ulong Version`, the outbox reads with `WITH (UPDLOCK, READPAST, ROWLOCK)` instead of `FOR UPDATE SKIP LOCKED`, `Payload` is `nvarchar(max)` instead of `jsonb`, and the AppHost uses `Aspire.Hosting.SqlServer`. Migrations for both modules were regenerated.
+  - Tests: `Testcontainers.MsSql` (`mcr.microsoft.com/mssql/server:2022-latest`) with Respawn's SQL Server adapter; a new `ProductVersionTests` proves a stale write gets `DbUpdateConcurrencyException`.
+  - Skills: `ef-core` (registration, plus a SQL Server specifics table in its reference), `testing`, `tdd`, `aspire`, `messaging` (Hangfire and MassTransit on SQL Server), `ci-cd`, `docker`, `logging`, `modular-slices` references, `architecture-advisor` defaults and `dotnet-init`. PostgreSQL stays documented as the alternative.
+
 ## [0.15.0] — 2026-12-01
 
 Checked against .NET 10.0.15 (SDK 10.0.404), .NET 11.0.0 (SDK 11.0.100), C# 15, Aspire 17.0.0, EF Core 10.0.15, xUnit v3 4.0.x, Testcontainers 4.17 and Scalar.AspNetCore 3.4.

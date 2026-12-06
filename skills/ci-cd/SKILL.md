@@ -41,16 +41,15 @@ jobs:
     runs-on: ubuntu-latest
 
     services:
-      postgres:
-        image: postgres:18
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
         env:
-          POSTGRES_DB: testdb
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
+          ACCEPT_EULA: Y
+          MSSQL_SA_PASSWORD: Ci_Throwaway_Passw0rd   # test container only, never a real secret
         ports:
-          - 5432:5432
+          - 1433:1433
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Ci_Throwaway_Passw0rd -Q 'SELECT 1'"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -75,7 +74,7 @@ jobs:
       - name: Test
         run: dotnet test --no-build --configuration Release --logger trx --results-directory TestResults
         env:
-          ConnectionStrings__Default: "Host=localhost;Database=testdb;Username=postgres;Password=postgres"
+          ConnectionStrings__Default: "Server=localhost,1433;Database=testdb;User Id=sa;Password=Ci_Throwaway_Passw0rd;TrustServerCertificate=true"
 
       - name: Publish test results
         uses: actions/upload-artifact@v5
@@ -148,7 +147,7 @@ variables:
 #   Setup .NET:  task: UseDotNet@2  (inputs: version: $(dotnetVersion))
 #   Test results: task: PublishTestResults@2  (testResultsFormat: VSTest)
 #   Steps use `script:` + `displayName:` instead of `- name:` + `run:`
-#   Services (e.g., Postgres) require a separate Docker task or pipeline service connection
+#   Services (e.g., SQL Server) require a separate Docker task or pipeline service connection
 ```
 
 ### NuGet Package Publishing

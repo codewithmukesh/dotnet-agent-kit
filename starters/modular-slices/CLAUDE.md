@@ -12,12 +12,12 @@ Load the `modular-slices` skill before changing structure, adding a module or ad
 
 - **.NET 10** / C# 14, `net10.0`, SDK pinned by `global.json` (10.0.x, even when a newer SDK is installed)
 - **ASP.NET Core Minimal APIs**: one `IEndpoint` per feature, discovered per module; handlers return `TypedResults` unions
-- **Entity Framework Core 10** + PostgreSQL (Npgsql): one `DbContext` and one schema per module, snake_case names
+- **Entity Framework Core 10** + SQL Server (`Microsoft.EntityFrameworkCore.SqlServer`): one `DbContext` and one schema per module, PascalCase tables and columns
 - **FluentValidation**: one endpoint filter runs every request validator
 - **Built-in outbox/inbox** per module, delivered by the Worker host
 - **JWT bearer** auth with permission claims; owner-scoped data; per-user / per-IP rate limiting
 - **Built-in OpenAPI** + **Scalar** (Development only); never Swashbuckle
-- **Aspire 17**: AppHost runs Postgres, Migrator, Api and Worker
+- **Aspire 17**: AppHost runs SQL Server, Migrator, Api and Worker
 - **xUnit v3** + **Testcontainers** + **WebApplicationFactory** for tests; custom architecture tests
 
 No mediator, no `Result<T>` library, no repositories, no messaging library.
@@ -94,14 +94,14 @@ Inside a module: `[Module]Module.cs`, `[Module]Permissions.cs`, `Domain/`, `Feat
 - One database, one schema per module. Each module `DbContext` inherits `ModuleDbContext`, which derives the schema from the class name (`OrdersDbContext` owns `orders`), keeps migrations history per schema, and adds the outbox and inbox tables.
 - Use the module `DbContext` directly. No repositories, no generic `IRepository<T>`, no unit-of-work wrapper.
 - Never read or write another module's tables. Call its contract interface for reads; react to its events for anything else.
-- Shared behaviour goes through `ModuleDbContext` marker interfaces: `IVersioned` (optimistic concurrency on `xmin`), `IArchivable` (named "archive" query filter, lifted only with `IgnoreQueryFilters([ModuleDbContext.ArchiveFilter])`).
+- Shared behaviour goes through `ModuleDbContext` marker interfaces: `IVersioned` (optimistic concurrency on a SQL Server `rowversion`, exposed as `ulong Version`), `IArchivable` (named "archive" query filter, lifted only with `IgnoreQueryFilters([ModuleDbContext.ArchiveFilter])`).
 
 ### Integration events
 
 - Events are records in the publisher's Contracts project. Their full type name is their identity in the outbox: never rename or move a published event; add a new one.
 - Publish with `db.Publish(evt, clock)` before `SaveChangesAsync`, so the event commits with the change.
 - Consume with `IEventConsumer<TEvent>`, registered in the consuming module: `services.AddEventConsumer<OrderPlaced, ReserveStock, CatalogDbContext>()`. The dispatcher runs it in a transaction with an inbox row, so each event has its effect once.
-- Only the Worker host delivers events. For scheduled jobs, add Hangfire (PostgreSQL storage) to the Worker, with job IDs like `orders.expire-carts`.
+- Only the Worker host delivers events. For scheduled jobs, add Hangfire (`Hangfire.SqlServer` storage) to the Worker, with job IDs like `orders.expire-carts`.
 - If events ever have to leave the process, keep the outbox and forward to a broker from the dispatcher. See the `messaging` skill.
 
 ### Hosts
@@ -115,7 +115,7 @@ Inside a module: `[Module]Module.cs`, `[Module]Permissions.cs`, `Domain/`, `Feat
 
 ## Testing
 
-- Integration tests through HTTP with `WebApplicationFactory<Program>` and a real PostgreSQL container from Testcontainers, one container per test assembly (`[assembly: AssemblyFixture(typeof(ApiFixture))]`), data reset before each test with Respawn.
+- Integration tests through HTTP with `WebApplicationFactory<Program>` and a real SQL Server container from Testcontainers (`Testcontainers.MsSql`), one container per test assembly (`[assembly: AssemblyFixture(typeof(ApiFixture))]`), data reset before each test with Respawn.
 - Tests inside one assembly share that database, so each test assembly turns off in-assembly parallelism (`[assembly: Xunit.v3.Parallelization(Mode = ParallelMode.None)]`). Assemblies still run in parallel, each with its own container.
 - No mocking frameworks for our own code and no in-memory or SQLite database. Run the real modules; set up data through the other modules' APIs.
 - Every feature has at least: a success test, a permission-refusal test (403), a validation-refusal test (400 `validation-failed`), and for owner-scoped data an other-user test (404). Add one test per business error code.

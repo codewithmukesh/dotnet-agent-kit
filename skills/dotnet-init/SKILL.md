@@ -72,7 +72,7 @@ Analyze the current directory to determine if this is an existing or greenfield 
 
 ### Step 3: Tech Stack Selection
 
-- **Database**: PostgreSQL, SQL Server, SQLite, or none yet
+- **Database**: SQL Server (kit default), PostgreSQL, SQLite, or none yet
 - **Auth / Caching / Messaging** (web + worker only): JWT/OIDC, HybridCache, built-in outbox (broker client or MassTransit only if events leave the app), or none yet
 - **Testing**: Confirm xUnit defaults (+ Testcontainers when a database is involved)
 
@@ -140,7 +140,7 @@ User: /dotnet-init
 Claude: Detected:
   - Solution: MyApp.slnx (3 projects)
   - SDK: Microsoft.NET.Sdk.Web → Web API
-  - Database: PostgreSQL (from connection string)
+  - Database: SQL Server (from connection string)
   - Auth: JWT (from appsettings)
 
   1. Domain complexity? [CRUD-heavy / Moderate / Rich domain]
@@ -150,7 +150,7 @@ Claude: Detected:
   > Small
 
   Recommendation: modular slices (one module per business area)
-  Generated: ./CLAUDE.md (MyApp + modular slices + PostgreSQL + JWT)
+  Generated: ./CLAUDE.md (MyApp + modular slices + SQL Server + JWT)
   Copy the kit's 8 rules into .claude/rules/? > Yes → 8 copied
   Run /verify health to see your baseline.
 ```

@@ -12,7 +12,7 @@ If your domain or team calls for something else, run the `architecture-advisor` 
 
 - **.NET 10** / C# 14
 - **ASP.NET Core Minimal APIs** — one `IEndpoint` per feature, discovered with `app.MapEndpoints()`; handlers return `TypedResults` unions
-- **Entity Framework Core** — default ORM with PostgreSQL/SQL Server, `DbContext` used directly
+- **Entity Framework Core** — default ORM with SQL Server (default) or PostgreSQL, `DbContext` used directly
 - **Plain handler classes** (marker `IHandler`) injected into endpoints — no mediator, no `Result<T>` library
 - **FluentValidation** — request validation through one endpoint filter
 - **Serilog** — structured logging

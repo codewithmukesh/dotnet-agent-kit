@@ -183,7 +183,7 @@ db.Database.ExecuteSqlRaw("SELECT * FROM orders WHERE id = '" + id + "'");
 // DO (xUnit v3: IAsyncLifetime uses ValueTask)
 public sealed class DatabaseFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer container = new PostgreSqlBuilder("postgres:17").Build();
+    private readonly MsSqlContainer container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
     public string ConnectionString => container.GetConnectionString();
     public async ValueTask InitializeAsync() => await container.StartAsync();
     public ValueTask DisposeAsync() => container.DisposeAsync();

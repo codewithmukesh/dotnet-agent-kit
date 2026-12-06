@@ -1,6 +1,6 @@
 namespace ModularSlices.Modularity.Events;
 
-/// <summary>An event a module published, stored in the module's own outbox_messages table.</summary>
+/// <summary>An event a module published, stored in the module's own OutboxMessages table.</summary>
 internal sealed class OutboxMessage
 {
     public Guid Id { get; init; }

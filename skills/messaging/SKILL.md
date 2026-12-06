@@ -74,9 +74,9 @@ builder.Services.AddOutboxWorker();   // BackgroundService polling every module'
 builder.Build().Run();
 ```
 
-The Api host adds the same modules but not `AddOutboxWorker()`: it publishes, it does not deliver. Several Worker replicas can run safely because the dispatcher reads with `FOR UPDATE SKIP LOCKED`.
+The Api host adds the same modules but not `AddOutboxWorker()`: it publishes, it does not deliver. Several Worker replicas can run safely because the dispatcher reads with `WITH (UPDLOCK, READPAST, ROWLOCK)` (SQL Server's skip-locked read).
 
-Tune delivery through the `Outbox` configuration section (`PollInterval`, `BatchSize`, `MaxAttempts`, retry delays). Failed events stay in the table with `failed_at` and the exception type, so they can be inspected and replayed by clearing `failed_at`.
+Tune delivery through the `Outbox` configuration section (`PollInterval`, `BatchSize`, `MaxAttempts`, retry delays). Failed events stay in the table with `FailedAt` and the exception type, so they can be inspected and replayed by clearing `FailedAt`.
 
 ### Testing event flows
 
@@ -98,7 +98,7 @@ Assert.Single(invoices!);
 builder.Services.AddHangfire((provider, config) => config
     .UseSimpleAssemblyNameTypeSerializer()
     .UseRecommendedSerializerSettings()
-    .UsePostgreSqlStorage(o => o.UseNpgsqlConnection(builder.Configuration.GetConnectionString("app"))));
+    .UseSqlServerStorage(builder.Configuration.GetConnectionString("app")));   // Hangfire.SqlServer
 builder.Services.AddHangfireServer();
 
 // BillingModule: registered after the host starts, e.g. from an IHostedService
@@ -185,7 +185,7 @@ builder.Services.AddMassTransit(x =>
 {
     x.SetKebabCaseEndpointNameFormatter();
     x.AddConsumers(typeof(Program).Assembly);
-    x.AddEntityFrameworkOutbox<OrdersDbContext>(o => { o.UsePostgres(); o.UseBusOutbox(); });
+    x.AddEntityFrameworkOutbox<OrdersDbContext>(o => { o.UseSqlServer(); o.UseBusOutbox(); });
     x.UsingAzureServiceBus((context, cfg) =>
     {
         cfg.Host(builder.Configuration.GetConnectionString("messaging"));
@@ -307,7 +307,7 @@ builder.Services.AddOutboxWorker();
 | Scenario | Recommendation |
 |----------|---------------|
 | Module-to-module events in one deployable | Built-in per-module outbox and inbox (`modular-slices/references/outbox.md`) |
-| Recurring or cron-scheduled work | Hangfire with PostgreSQL storage in the Worker host |
+| Recurring or cron-scheduled work | Hangfire with SQL Server storage in the Worker host |
 | One or two fixed-interval loops | `BackgroundService` + `PeriodicTimer` with `TimeProvider` |
 | Events must reach another service | Keep the outbox; forward with the Azure Service Bus or RabbitMQ client |
 | Many services, many message types, sagas, no licence budget | Rebus (MIT) |

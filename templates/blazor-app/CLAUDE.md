@@ -11,7 +11,7 @@ This is a .NET 10 Blazor application using [Server / WebAssembly / Auto] interac
 - **.NET 10** / C# 14
 - **Blazor** — [Server / WebAssembly / Auto] interactive render mode
 - **ASP.NET Core** — hosting, authentication, middleware
-- **Entity Framework Core** — default ORM with PostgreSQL/SQL Server
+- **Entity Framework Core** — default ORM with SQL Server (default) or PostgreSQL
 - **ASP.NET Core Identity** — authentication and user management
 - **Serilog** — structured logging
 - **xUnit v3** + **bUnit** — component and integration testing

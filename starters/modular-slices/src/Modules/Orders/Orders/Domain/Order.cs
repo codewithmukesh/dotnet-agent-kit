@@ -10,7 +10,7 @@ internal sealed class Order : IVersioned
     public decimal Total { get; init; }
     public DateTimeOffset PlacedAt { get; init; }
     public DateTimeOffset? CancelledAt { get; private set; }
-    public uint Version { get; private set; }
+    public ulong Version { get; private set; }
 
     public bool IsCancelled => CancelledAt is not null;
 

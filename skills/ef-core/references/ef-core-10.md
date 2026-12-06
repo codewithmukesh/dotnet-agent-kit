@@ -15,9 +15,26 @@ EF Core 11 is the newest stable on NuGet. On a net10.0 project an unversioned `d
 
 ```bash
 dotnet add package Microsoft.EntityFrameworkCore --version <newest 10.0.x>
-dotnet add package Npgsql.EntityFrameworkCore.PostgreSQL --version <newest 10.0.x>
-dotnet add package Microsoft.EntityFrameworkCore.SqlServer --version <newest 10.0.x>
+dotnet add package Microsoft.EntityFrameworkCore.SqlServer --version <newest 10.0.x>   # kit default
+dotnet add package Npgsql.EntityFrameworkCore.PostgreSQL --version <newest 10.0.x>     # PostgreSQL instead
 ```
+
+## SQL Server specifics (kit default provider)
+
+The kit's starter and templates target SQL Server. What changes compared with PostgreSQL:
+
+| Concern | SQL Server | Why |
+|---------|------------|-----|
+| Optimistic concurrency | `rowversion` column: `ulong Version` + `.IsRowVersion().HasConversion<byte[]>()` | The server bumps it on every write; `ulong` stays comparable and fits an ETag. PostgreSQL used `xmin` |
+| Money | `HasPrecision(18, 2)` on every `decimal` | Without it EF warns and SQL Server truncates to `decimal(18,2)` silently |
+| Timestamps | `DateTimeOffset` maps to `datetimeoffset` | Keeps the offset; no `timestamptz` UTC conversion rules |
+| JSON text | `string` maps to `nvarchar(max)`; the `json` type needs SQL Server 2025 / Azure SQL | `nvarchar(max)` works on 2019 and 2022 |
+| Queue reads (outbox, jobs) | `SELECT TOP (n) ... WITH (UPDLOCK, READPAST, ROWLOCK)` inside a transaction | SQL Server's equivalent of `FOR UPDATE SKIP LOCKED` |
+| Filtered index | `HasFilter("[ProcessedAt] IS NULL")`, bracketed column names | Filter text is raw SQL |
+| GUID keys | `Guid.CreateVersion7()` is not sequential for `uniqueidentifier` sort order | For hot insert tables, consider a non-clustered PK plus a clustered `bigint` or date column |
+| Retries | `EnableRetryOnFailure()` throws on user-started transactions unless you wrap them in `CreateExecutionStrategy().ExecuteAsync(...)` | Turn it on for Azure SQL; wrap explicit transactions when you do |
+| Migration history per schema | `UseSqlServer(cs, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", schema))` | Modules migrate independently |
+| Tests | `Testcontainers.MsSql` with `mcr.microsoft.com/mssql/server:2022-latest`, Respawn `DbAdapter.SqlServer` | Same engine as production; the container needs about 2 GB of RAM |
 
 ## Named query filters
 

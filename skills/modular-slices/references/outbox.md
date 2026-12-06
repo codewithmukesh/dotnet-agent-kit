@@ -1,6 +1,6 @@
 # Modular Slices: Per-Module Outbox and Inbox
 
-Modules talk asynchronously through integration events. Each module has its own `outbox_messages` table (events it published) and `inbox_messages` table (events its consumers have handled), both in the module's schema. A background worker delivers due events. No broker and no messaging library are needed while everything runs in one database.
+Modules talk asynchronously through integration events. Each module has its own `OutboxMessages` table (events it published) and `InboxMessages` table (events its consumers have handled), both in the module's schema. A background worker delivers due events. No broker and no messaging library are needed while everything runs in one database.
 
 ## Why this design
 
@@ -55,17 +55,17 @@ internal static class OutboxTables
     {
         modelBuilder.Entity<OutboxMessage>(outbox =>
         {
-            outbox.ToTable("outbox_messages");
+            outbox.ToTable("OutboxMessages");
             outbox.Property(m => m.Type).HasMaxLength(300);
-            outbox.Property(m => m.Payload).HasColumnType("jsonb");
+            outbox.Property(m => m.Payload);   // nvarchar(max): works on every SQL Server version
             outbox.Property(m => m.LastError).HasMaxLength(2000);
             // The dispatcher's query: pending and due, oldest first.
-            outbox.HasIndex(m => m.NextAttemptAt).HasFilter("processed_at IS NULL AND failed_at IS NULL");
+            outbox.HasIndex(m => m.NextAttemptAt).HasFilter("[ProcessedAt] IS NULL AND [FailedAt] IS NULL");
         });
 
         modelBuilder.Entity<InboxMessage>(inbox =>
         {
-            inbox.ToTable("inbox_messages");
+            inbox.ToTable("InboxMessages");
             inbox.HasKey(m => new { m.EventId, m.Consumer });
             inbox.Property(m => m.Consumer).HasMaxLength(300);
         });
@@ -217,14 +217,13 @@ internal sealed partial class OutboxDispatcher(
         var db = (ModuleDbContext)scope.ServiceProvider.GetRequiredService(contextType);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
-        // SKIP LOCKED lets several workers share one outbox without taking the same rows.
+        // UPDLOCK holds the rows until commit and READPAST skips rows another worker holds, so several
+        // workers share one outbox without taking the same rows (SQL Server's FOR UPDATE SKIP LOCKED).
         // The schema comes from the context's type name, never from input; only the time is a parameter.
         var sql = $$"""
-            SELECT * FROM "{{db.Schema}}".outbox_messages
-            WHERE processed_at IS NULL AND failed_at IS NULL AND next_attempt_at <= {0}
-            ORDER BY occurred_at, id
-            LIMIT {{options.Value.BatchSize}}
-            FOR UPDATE SKIP LOCKED
+            SELECT TOP ({{options.Value.BatchSize}}) * FROM [{{db.Schema}}].[OutboxMessages] WITH (UPDLOCK, READPAST, ROWLOCK)
+            WHERE [ProcessedAt] IS NULL AND [FailedAt] IS NULL AND [NextAttemptAt] <= {0}
+            ORDER BY [OccurredAt], [Id]
             """;
         var batch = await db.Set<OutboxMessage>()
             .FromSqlRaw(sql, clock.GetUtcNow())
@@ -332,7 +331,7 @@ public static class OutboxExtensions
 
 ## Scheduled and recurring jobs
 
-The outbox handles "something happened, react to it". For "do this every night" or "send this reminder on Friday", use Hangfire with PostgreSQL storage in the Worker host, or a `BackgroundService` with a `PeriodicTimer` for one or two simple loops. Hangfire gives retries, a dashboard and cron schedules without writing them yourself. Each module registers its own recurring jobs in `AddServices`, with job IDs shaped like `<module>.<job>` (`billing.send-overdue-reminders`).
+The outbox handles "something happened, react to it". For "do this every night" or "send this reminder on Friday", use Hangfire with SQL Server storage (`Hangfire.SqlServer`) in the Worker host, or a `BackgroundService` with a `PeriodicTimer` for one or two simple loops. Hangfire gives retries, a dashboard and cron schedules without writing them yourself. Each module registers its own recurring jobs in `AddServices`, with job IDs shaped like `<module>.<job>` (`billing.send-overdue-reminders`).
 
 ## Testing events
 
@@ -348,7 +347,7 @@ var invoices = await client.GetFromJsonAsync<List<InvoiceResponse>>("/api/v1/bil
 Assert.Single(invoices!);
 ```
 
-Also test that a redelivered event has no second effect (dispatch, reset `processed_at`, dispatch again) for any consumer whose effect would be harmful twice.
+Also test that a redelivered event has no second effect (dispatch, reset `ProcessedAt`, dispatch again) for any consumer whose effect would be harmful twice.
 
 ## When to move to a broker
 

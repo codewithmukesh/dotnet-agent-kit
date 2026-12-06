@@ -6,7 +6,7 @@ A .NET 10 modular monolith built from vertical slices, from the free [dotnet-age
 
 - **Two modules**: Catalog (products, stock) and Orders (each user's own orders), talking only through `*.Contracts` and an outbox/inbox per module
 - **Minimal APIs**: one discovered `IEndpoint` per feature, `TypedResults` unions, ProblemDetails with stable `code`s, FluentValidation filter
-- **EF Core 10 + PostgreSQL**: one schema per module, optimistic concurrency, a Migrator host
+- **EF Core 10 + SQL Server**: one schema per module, optimistic concurrency, a Migrator host
 - **Security defaults**: JWT bearer + permission claims, owner-scoped orders (another user's order is a 404), per-user rate limiting with `429` + `Retry-After`, forwarded headers from known proxies only, HSTS, explicit CORS, security headers
 - **OpenAPI + Scalar** in Development, **Aspire 17** AppHost, OpenTelemetry service defaults
 - **Tests**: xUnit v3 + Testcontainers integration tests and architecture tests that enforce module boundaries
@@ -29,7 +29,7 @@ You need the .NET 10 SDK, Docker, and the [Aspire 17 CLI](https://aspire.dev/get
 aspire run
 ```
 
-Aspire starts PostgreSQL, runs the Migrator, then the Api and the Worker. Open the Scalar UI at `https://localhost:7180/scalar`.
+Aspire starts SQL Server, runs the Migrator, then the Api and the Worker. Open the Scalar UI at `https://localhost:7180/scalar`.
 
 Most endpoints need a token. Create one for local testing:
 
@@ -40,7 +40,7 @@ dotnet user-jwts create --project src/Api --audience api --claim permission=orde
 ## Test
 
 ```bash
-dotnet test        # needs Docker: each test project starts its own PostgreSQL container
+dotnet test        # needs Docker: each test project starts its own SQL Server container (about 2 GB RAM each)
 ```
 
 ## Next steps

@@ -8,10 +8,10 @@ namespace ModularSlices.Modules.Orders.Persistence;
 /// </summary>
 internal sealed class OrdersDbContextFactory : IDesignTimeDbContextFactory<OrdersDbContext>
 {
-    public OrdersDbContext CreateDbContext(string[] args) =>
-        new(new DbContextOptionsBuilder<OrdersDbContext>()
-            .UseNpgsql("Host=localhost;Database=design_time", npgsql =>
-                npgsql.MigrationsHistoryTable("__ef_migrations", ModuleDbContext.SchemaFor(typeof(OrdersDbContext))))
-            .UseSnakeCaseNamingConvention()
-            .Options);
+    public OrdersDbContext CreateDbContext(string[] args)
+    {
+        var options = new DbContextOptionsBuilder<OrdersDbContext>();
+        options.UseModuleSqlServer<OrdersDbContext>("Server=localhost;Database=design_time");
+        return new(options.Options);
+    }
 }

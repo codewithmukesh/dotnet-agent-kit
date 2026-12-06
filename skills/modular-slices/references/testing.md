@@ -1,6 +1,6 @@
 # Modular Slices: Testing
 
-Every feature is tested through HTTP against a real PostgreSQL database. Tests use xUnit v3, Testcontainers and `WebApplicationFactory`. No mocking framework, no in-memory database: the bugs worth catching live in the parts those replace (SQL translation, constraints, transactions, filters, serialization, authorization).
+Every feature is tested through HTTP against a real SQL Server database. Tests use xUnit v3, Testcontainers and `WebApplicationFactory`. No mocking framework, no in-memory database: the bugs worth catching live in the parts those replace (SQL translation, constraints, transactions, filters, serialization, authorization).
 
 ## Layout
 
@@ -25,31 +25,36 @@ namespace MyApp.Testing;
 
 public sealed class ApiFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    private readonly MsSqlContainer sqlServer = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
     private Respawner? respawner;
 
     public ApiFactory Factory { get; private set; } = null!;
 
+    /// <summary>The "app" database, not master: migrations create it, as they do in production.</summary>
+    public string ConnectionString { get; private set; } = null!;
+
     public async ValueTask InitializeAsync()
     {
-        await postgres.StartAsync();
-        Factory = new ApiFactory(postgres.GetConnectionString());
+        await sqlServer.StartAsync();
+        ConnectionString = new SqlConnectionStringBuilder(sqlServer.GetConnectionString()) { InitialCatalog = "app" }.ConnectionString;
+        Factory = new ApiFactory(ConnectionString);
         await Factory.MigrateAsync();   // same code path as the Migrator host
 
-        await using var connection = new NpgsqlConnection(postgres.GetConnectionString());
+        await using var connection = new SqlConnection(ConnectionString);
         await connection.OpenAsync();
+        var schemas = Factory.ModuleSchemas;
         respawner = await Respawner.CreateAsync(connection, new RespawnerOptions
         {
-            DbAdapter = DbAdapter.Postgres,
-            SchemasToInclude = Factory.ModuleSchemas,
-            TablesToIgnore = [new Table("__ef_migrations")],
+            DbAdapter = DbAdapter.SqlServer,
+            SchemasToInclude = schemas,
+            TablesToIgnore = [.. schemas.Select(schema => new Table(schema, "__EFMigrationsHistory"))],
         });
     }
 
     /// <summary>Empties every module table. Call at the start of each test.</summary>
     public async Task ResetAsync()
     {
-        await using var connection = new NpgsqlConnection(postgres.GetConnectionString());
+        await using var connection = new SqlConnection(ConnectionString);
         await connection.OpenAsync();
         await respawner!.ResetAsync(connection);
     }
@@ -57,7 +62,7 @@ public sealed class ApiFixture : IAsyncLifetime
     public async ValueTask DisposeAsync()
     {
         await Factory.DisposeAsync();
-        await postgres.DisposeAsync();
+        await sqlServer.DisposeAsync();
     }
 }
 ```
@@ -266,7 +271,7 @@ On the .NET 10 SDK, `dotnet test` runs xUnit v3 projects through Microsoft.Testi
 
 ## What not to do
 
-- **No `UseInMemoryDatabase` or SQLite stand-ins.** They skip query filters behaving like PostgreSQL, `jsonb`, `xmin` concurrency and `FOR UPDATE SKIP LOCKED`.
+- **No `UseInMemoryDatabase` or SQLite stand-ins.** They skip real SQL Server translation, `rowversion` concurrency and the outbox's `UPDLOCK, READPAST` reads.
 - **No mocks of your own modules.** If Orders calls `ICatalog`, the test runs the real Catalog module and sets up the product through the Catalog API.
 - **No asserting on handler internals.** Assert status codes, response bodies and what a follow-up GET returns.
 - **No shared state between tests.** Reset at the start of each test; never rely on test order.

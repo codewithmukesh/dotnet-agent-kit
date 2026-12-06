@@ -21,7 +21,7 @@ minimum code to make it pass, then refactor with confidence.
 Every cycle uses the .NET testing stack:
 - **xUnit v3** -- Test framework with `[Fact]` and `[Theory]`
 - **WebApplicationFactory** -- Integration tests against the real HTTP pipeline
-- **Testcontainers** -- Real databases (PostgreSQL, SQL Server) in tests
+- **Testcontainers** -- Real databases in tests (`Testcontainers.MsSql` for SQL Server by default)
 - **Verify** -- Snapshot testing for complex response structures
 - **FakeTimeProvider** -- Deterministic time in tests
 

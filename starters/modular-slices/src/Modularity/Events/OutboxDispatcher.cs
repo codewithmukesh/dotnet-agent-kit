@@ -40,14 +40,13 @@ internal sealed partial class OutboxDispatcher(
         var db = (ModuleDbContext)scope.ServiceProvider.GetRequiredService(contextType);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
-        // SKIP LOCKED lets several workers share one outbox without taking the same rows.
+        // UPDLOCK holds the rows until commit and READPAST skips rows another worker holds, so several
+        // workers share one outbox without taking the same rows (SQL Server's FOR UPDATE SKIP LOCKED).
         // The schema comes from the context's type name, never from input; only the time is a parameter.
         var sql = $$"""
-            SELECT * FROM "{{db.Schema}}".outbox_messages
-            WHERE processed_at IS NULL AND failed_at IS NULL AND next_attempt_at <= {0}
-            ORDER BY occurred_at, id
-            LIMIT {{options.Value.BatchSize}}
-            FOR UPDATE SKIP LOCKED
+            SELECT TOP ({{options.Value.BatchSize}}) * FROM [{{db.Schema}}].[OutboxMessages] WITH (UPDLOCK, READPAST, ROWLOCK)
+            WHERE [ProcessedAt] IS NULL AND [FailedAt] IS NULL AND [NextAttemptAt] <= {0}
+            ORDER BY [OccurredAt], [Id]
             """;
 #pragma warning disable EF1002 // The interpolated parts are the module schema (from a type name) and a config integer, never user input.
         var batch = await db.Set<OutboxMessage>()

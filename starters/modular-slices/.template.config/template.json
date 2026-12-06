@@ -4,7 +4,7 @@
   "classifications": ["Web", "API", "Modular Monolith", "Aspire", "Solution"],
   "identity": "CodeWithMukesh.ModularSlices",
   "name": "Modular Slices (.NET 10 modular monolith)",
-  "description": "A .NET 10 modular monolith built from vertical slices: Catalog and Orders modules with contracts and an outbox, EF Core 10 + PostgreSQL, JWT with owner-scoped data, rate limiting, API hardening, OpenAPI + Scalar, Aspire 17, xUnit v3 + Testcontainers and architecture tests. Ships a CLAUDE.md and rules from dotnet-agent-kit.",
+  "description": "A .NET 10 modular monolith built from vertical slices: Catalog and Orders modules with contracts and an outbox, EF Core 10 + SQL Server, JWT with owner-scoped data, rate limiting, API hardening, OpenAPI + Scalar, Aspire 17, xUnit v3 + Testcontainers and architecture tests. Ships a CLAUDE.md and rules from dotnet-agent-kit.",
   "shortName": "cwm-modular-slices",
   "sourceName": "ModularSlices",
   "defaultName": "ModularSlices",

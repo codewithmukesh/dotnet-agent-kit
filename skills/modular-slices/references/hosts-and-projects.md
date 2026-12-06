@@ -59,9 +59,9 @@ foreach (var module in host.Services.GetServices<ModuleContext>())
 ```
 
 ```csharp
-// src/AppHost/AppHost.cs — Aspire 17: Microsoft.NET.Sdk project, Aspire.Hosting.AppHost + .Dotnet + .PostgreSQL
+// src/AppHost/AppHost.cs — Aspire 17: Microsoft.NET.Sdk project, Aspire.Hosting.AppHost + .Dotnet + .SqlServer
 var builder = DistributedApplication.CreateBuilder(args);
-var db = builder.AddPostgres("postgres").WithDataVolume().AddDatabase("app");
+var db = builder.AddSqlServer("sql").WithDataVolume().AddDatabase("app");
 
 var migrator = builder.AddDotnetProject("migrator", "../Migrator/Migrator.csproj").WithReference(db).WaitFor(db);
 builder.AddDotnetProject("api", "../Api/Api.csproj").WithReference(db).WaitForCompletion(migrator);
@@ -110,7 +110,7 @@ Why three hosts: the API scales with traffic, the worker must not run once per A
 
 The architecture tests find module assemblies by the `MyApp.Modules.` prefix, so keep that naming. `ImplicitUsings` does not cover ASP.NET Core, EF Core or the building blocks, so add `<Using Include="..." />` items (or a `GlobalUsings.cs`) to module and host projects for the namespaces the samples assume: `Microsoft.AspNetCore.Http.HttpResults`, `Microsoft.AspNetCore.Routing`, `Microsoft.EntityFrameworkCore`, `FluentValidation`, `MyApp.Modularity` and its `.Errors`, `.Persistence` and `.Events` sub-namespaces. Contracts projects take none.
 
-Package versions live in `Directory.Packages.props` (`ManagePackageVersionsCentrally`), which is why the `PackageReference` items above carry no version. Pin `Microsoft.EntityFrameworkCore*` and the Npgsql provider to the 10.x line while you target `net10.0`: `dotnet add package` without a version takes the newest stable release, which can be a major version your target framework cannot install.
+Package versions live in `Directory.Packages.props` (`ManagePackageVersionsCentrally`), which is why the `PackageReference` items above carry no version. Pin `Microsoft.EntityFrameworkCore*` (including `Microsoft.EntityFrameworkCore.SqlServer`) to the 10.x line while you target `net10.0`: `dotnet add package` without a version takes the newest stable release, which can be a major version your target framework cannot install.
 
 ```xml
 <!-- Directory.Build.props -->

@@ -1,6 +1,6 @@
 # Modular Slices: Building Blocks
 
-The shared `Modularity` project every module and host references. It is the only shared code with behaviour; module contracts stay plain. Copy these files and rename the `MyApp` prefix. Hosts, project files and `Directory.Build.props` are in `hosts-and-projects.md`. Everything here targets `net10.0` with EF Core 10 and Npgsql.
+The shared `Modularity` project every module and host references. It is the only shared code with behaviour; module contracts stay plain. Copy these files and rename the `MyApp` prefix. Hosts, project files and `Directory.Build.props` are in `hosts-and-projects.md`. Everything here targets `net10.0` with EF Core 10 and SQL Server (`Microsoft.EntityFrameworkCore.SqlServer`).
 
 ## Solution layout
 
@@ -20,7 +20,7 @@ src/
   Api/                             # HTTP host: AddModule<...>() per module, MapModules()
   Worker/                          # outbox delivery and scheduled jobs: AddModule<...>() per module
   Migrator/                        # applies every module's migrations, then exits
-  AppHost/                         # Aspire: Postgres + the three hosts
+  AppHost/                         # Aspire: SQL Server + the three hosts
   ServiceDefaults/
 tests/
   Architecture.Tests/
@@ -362,7 +362,7 @@ One database, one schema per module. The schema comes from the context name (`Or
 ```csharp
 namespace MyApp.Modularity.Persistence;
 
-public interface IVersioned { uint Version { get; } }
+public interface IVersioned { ulong Version { get; } }   // SQL Server rowversion
 public interface IArchivable { bool Archived { get; } }
 public interface ITenantOwned { Guid TenantId { get; } }
 
@@ -397,7 +397,8 @@ public abstract class ModuleDbContext(DbContextOptions options) : DbContext(opti
         {
             var type = entity.ClrType;
             if (typeof(IVersioned).IsAssignableFrom(type))
-                modelBuilder.Entity(type).Property(nameof(IVersioned.Version)).IsRowVersion(); // xmin on PostgreSQL
+                modelBuilder.Entity(type).Property(nameof(IVersioned.Version))
+                    .IsRowVersion().HasConversion<byte[]>();   // rowversion is 8 bytes, big-endian
 
             if (typeof(IArchivable).IsAssignableFrom(type))
                 modelBuilder.Entity(type).HasQueryFilter(ArchiveFilter, Filter(type, e =>
@@ -435,20 +436,23 @@ public static class ModuleDbContextExtensions
     public static IServiceCollection AddModuleDbContext<TContext>(this IServiceCollection services)
         where TContext : ModuleDbContext
     {
-        var schema = ModuleDbContext.SchemaFor(typeof(TContext));
         services.AddSingleton(new ModuleContext(typeof(TContext)));   // read by the Migrator and the outbox dispatcher
         services.AddDbContext<TContext>((provider, options) =>
-        {
-            var connectionString = provider.GetRequiredService<IConfiguration>().GetConnectionString("app");
-            options.UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__ef_migrations", schema))
-                   .UseSnakeCaseNamingConvention();
-        });
+            options.UseModuleSqlServer<TContext>(provider.GetRequiredService<IConfiguration>().GetConnectionString("app")));
         return services;
+    }
+
+    // Shared with the design-time factories, so "dotnet ef" builds exactly the model the hosts run.
+    public static DbContextOptionsBuilder UseModuleSqlServer<TContext>(this DbContextOptionsBuilder options, string? connectionString)
+        where TContext : ModuleDbContext
+    {
+        var schema = ModuleDbContext.SchemaFor(typeof(TContext));
+        return options.UseSqlServer(connectionString, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", schema));
     }
 }
 ```
 
-`UseSnakeCaseNamingConvention()` comes from `EFCore.NamingConventions`; on net10.0 pin its 10.0.x release, since 11.x installs only on net11.0. Tenant wiring (setting `Tenant` from a scoped `ITenantContext`) is left out above; set it in the `AddDbContext` factory or through an `IDbContextFactory`, never from a static.
+Tables and columns keep EF's default PascalCase names, the SQL Server convention; the schema per module stays lowercase (`orders`). Entities that implement `IVersioned` get a `rowversion` column. Tenant wiring (setting `Tenant` from a scoped `ITenantContext`) is left out above; set it in the `AddDbContext` factory or through an `IDbContextFactory`, never from a static.
 
 ## A module class
 
