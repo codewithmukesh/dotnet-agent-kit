@@ -175,7 +175,7 @@ Only the Worker host runs delivery (`AddOutboxWorker()`); the Api and Worker bot
 
 ### Hosts under Aspire
 
-Api (HTTP), Worker (outbox delivery and scheduled jobs) and Migrator (applies every module's migrations, then exits) share the modules. The AppHost starts Postgres, runs the Migrator, and starts the Api and Worker with `WaitForCompletion(migrator)`. Migrations never run at API start-up, because several replicas would race.
+Api (HTTP), Worker (outbox delivery and scheduled jobs) and Migrator (applies every module's migrations, then exits) share the modules. The AppHost starts SQL Server, runs the Migrator, and starts the Api and Worker with `WaitForCompletion(migrator)`. Migrations never run at API start-up, because several replicas would race.
 
 ### Strict build
 

@@ -76,12 +76,12 @@ Tests: `tests/MyApp.Api.Tests/` (integration, through HTTP), plus `MyApp.Archite
          you target net10.0, so pin the newest 10.0.x for those. -->
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="x.y.z" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="x.y.z" />
-    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="x.y.z" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="x.y.z" />
     <PackageVersion Include="Serilog.AspNetCore" Version="x.y.z" />
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="x.y.z" />
     <PackageVersion Include="xunit.v3" Version="x.y.z" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="x.y.z" />
-    <PackageVersion Include="Testcontainers.PostgreSql" Version="x.y.z" />
+    <PackageVersion Include="Testcontainers.MsSql" Version="x.y.z" />
   </ItemGroup>
 </Project>
 ```
@@ -96,7 +96,7 @@ With central management on, `dotnet add package` writes the version into this fi
   <ItemGroup>
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
-    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
     <PackageReference Include="Serilog.AspNetCore" />
   </ItemGroup>
 </Project>
@@ -174,12 +174,12 @@ Built-in .NET analyzers are on through `AnalysisLevel` and `AnalysisMode`. Add `
 ### Test project baseline
 
 ```csharp
-using Testcontainers.PostgreSql;
+using Testcontainers.MsSql;
 using Xunit;
 
 public sealed class DatabaseFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer container = new PostgreSqlBuilder("postgres:17").Build();
+    private readonly MsSqlContainer container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
 
     public string ConnectionString => container.GetConnectionString();
 
@@ -197,7 +197,7 @@ Recommend a default, give the trade-off in one line, and let the user override. 
 
 | Dimension | Default | Why | Alternatives |
 |-----------|---------|-----|--------------|
-| Database | PostgreSQL | Open source, strong EF Core provider, first-class Testcontainers | SQL Server when the organization runs it; SQLite for tools |
+| Database | SQL Server | First-party EF Core provider, Aspire and Testcontainers support, what most .NET shops already run | PostgreSQL when the team prefers open source; SQLite for tools |
 | Auth | JWT Bearer | Simplest secure default for APIs | OIDC (Keycloak, Auth0, Entra) once an external IdP exists |
 | Caching | `HybridCache` | Built in, stampede protection, L1 + L2 | Add Redis only as its L2 backend |
 | Messaging | Built-in per-module outbox/inbox | Transactional events with no broker | Azure Service Bus or RabbitMQ client when events leave the process |
@@ -262,10 +262,10 @@ dotnet add package Serilog.AspNetCore
 
 ```
 # BAD
-"You should use PostgreSQL and RabbitMQ."   # team runs SQL Server, has no cross-service events
+"You should use SQL Server and RabbitMQ."   # team runs PostgreSQL, has no cross-service events
 
 # GOOD: default, trade-off, question
-"Kit default is PostgreSQL. Is there a constraint, like existing SQL Server licenses, that should override it?"
+"Kit default is SQL Server. Is there a constraint, like a team standard on PostgreSQL, that should override it?"
 ```
 
 ### Re-running workflows owned elsewhere

@@ -9,7 +9,7 @@
     <PackageVersion>0.15.0</PackageVersion>
     <Title>dotnet-agent-kit starters</Title>
     <Authors>Mukesh Murugan</Authors>
-    <Description>Runnable .NET 10 starters from dotnet-agent-kit. cwm-modular-slices: a modular monolith with Catalog and Orders modules, EF Core 10 + PostgreSQL, JWT, rate limiting, Aspire 17, xUnit v3 + Testcontainers and architecture tests.</Description>
+    <Description>Runnable .NET 10 starters from dotnet-agent-kit. cwm-modular-slices: a modular monolith with Catalog and Orders modules, EF Core 10 + SQL Server, JWT, rate limiting, Aspire 17, xUnit v3 + Testcontainers and architecture tests.</Description>
     <PackageTags>dotnet-new;templates;modular-monolith;vertical-slice;aspire;claude-code</PackageTags>
     <PackageProjectUrl>https://github.com/codewithmukesh/dotnet-claude-kit</PackageProjectUrl>
     <RepositoryUrl>https://github.com/codewithmukesh/dotnet-claude-kit</RepositoryUrl>

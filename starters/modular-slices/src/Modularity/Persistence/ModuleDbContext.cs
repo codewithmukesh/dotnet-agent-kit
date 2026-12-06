@@ -34,7 +34,8 @@ public abstract class ModuleDbContext(DbContextOptions options) : DbContext(opti
         {
             var type = entity.ClrType;
             if (typeof(IVersioned).IsAssignableFrom(type))
-                modelBuilder.Entity(type).Property(nameof(IVersioned.Version)).IsRowVersion(); // xmin on PostgreSQL
+                modelBuilder.Entity(type).Property(nameof(IVersioned.Version))
+                    .IsRowVersion().HasConversion<byte[]>();   // rowversion is 8 bytes, big-endian
 
             // Named filters (EF Core 10): a "show archived" query lifts only this one with
             // IgnoreQueryFilters([ModuleDbContext.ArchiveFilter]); any other named filter stays on.

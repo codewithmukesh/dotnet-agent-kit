@@ -16,7 +16,7 @@ Verified against Aspire 17.0.0 (2026-11-17), which requires .NET 10. The product
 
 1. **AppHost orchestrates; it is never deployed itself** — Aspire's core job is the local development experience: starting services, databases, and message brokers together. Modern Aspire also generates deployment assets (`aspire publish` for docker-compose/Kubernetes manifests, `aspire deploy` for Azure Container Apps) — but the AppHost process itself stays a dev/build-time tool, not a production runtime.
 2. **Service defaults are your baseline** — The `ServiceDefaults` project configures OpenTelemetry, health checks, and resilience for all services in one place.
-3. **Use Aspire integrations** — Aspire has built-in integrations for PostgreSQL, Redis, RabbitMQ, SQL Server, and more. They handle connection strings, health checks, and tracing automatically.
+3. **Use Aspire integrations** — Aspire has built-in integrations for SQL Server (the kit default), PostgreSQL, Redis, RabbitMQ, and more. They handle connection strings, health checks, and tracing automatically.
 4. **The dashboard is your observability tool** — Use the Aspire dashboard for local development tracing, logging, and metrics instead of setting up Seq/Grafana locally.
 
 ## Patterns
@@ -34,7 +34,7 @@ The AppHost is a plain `Microsoft.NET.Sdk` console project. `Aspire.AppHost.Sdk`
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.AppHost" />
     <PackageReference Include="Aspire.Hosting.Dotnet" />
-    <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+    <PackageReference Include="Aspire.Hosting.SqlServer" />
   </ItemGroup>
 </Project>
 ```
@@ -44,8 +44,8 @@ The AppHost is a plain `Microsoft.NET.Sdk` console project. `Aspire.AppHost.Sdk`
 var builder = DistributedApplication.CreateBuilder(args);
 
 // Infrastructure resources
-var postgres = builder.AddPostgres("postgres")
-    .WithPgAdmin()
+var sql = builder.AddSqlServer("sql")
+    .WithDataVolume()          // keep data between runs
     .AddDatabase("myappdb");
 
 var redis = builder.AddRedis("redis")
@@ -56,13 +56,13 @@ var rabbitmq = builder.AddRabbitMQ("messaging")
 
 // Application projects
 var api = builder.AddDotnetProject("api", "../MyApp.Api/MyApp.Api.csproj")
-    .WithReference(postgres)
+    .WithReference(sql)
     .WithReference(redis)
     .WithReference(rabbitmq)
     .WithExternalHttpEndpoints();
 
 var worker = builder.AddDotnetProject("worker", "../MyApp.Worker/MyApp.Worker.csproj")
-    .WithReference(postgres)
+    .WithReference(sql)
     .WithReference(rabbitmq);
 
 await builder.Build().RunAsync();
@@ -103,8 +103,8 @@ public static class Extensions
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 
-// Add Aspire integrations
-builder.AddNpgsqlDbContext<AppDbContext>("myappdb");
+// Add Aspire integrations (Aspire.Microsoft.EntityFrameworkCore.SqlServer)
+builder.AddSqlServerDbContext<AppDbContext>("myappdb");
 builder.AddRedisDistributedCache("redis");
 
 var app = builder.Build();
@@ -160,10 +160,10 @@ MyApp.slnx
 ```csharp
 // BAD — hardcoding connection strings defeats Aspire's purpose
 builder.Services.AddDbContext<AppDbContext>(o =>
-    o.UseNpgsql("Host=localhost;Database=myapp;..."));
+    o.UseSqlServer("Server=localhost;Database=myapp;..."));
 
 // GOOD — use Aspire integration (connection string injected automatically)
-builder.AddNpgsqlDbContext<AppDbContext>("myappdb");
+builder.AddSqlServerDbContext<AppDbContext>("myappdb");
 ```
 
 ### Don't Skip Service Defaults
@@ -196,7 +196,7 @@ var api = builder.AddDotnetProject("api", "../MyApp.Api/MyApp.Api.csproj");
 | Existing AppHost on `Aspire.AppHost.Sdk` | Move to `Microsoft.NET.Sdk` + `AddDotnetProject` when upgrading to 17 |
 | Single-project local dev | `dotnet run` is fine, Aspire optional |
 | Shared service configuration | ServiceDefaults project |
-| Database for local dev | Aspire `AddPostgres()` / `AddSqlServer()` |
+| Database for local dev | Aspire `AddSqlServer()` (kit default) or `AddPostgres()` |
 | Service discovery | Aspire's built-in service discovery |
 | Production deployment | `aspire publish` (compose/K8s manifests) or `aspire deploy` (ACA); never the AppHost itself |
 | Observability in local dev | Aspire dashboard (auto-configured) |

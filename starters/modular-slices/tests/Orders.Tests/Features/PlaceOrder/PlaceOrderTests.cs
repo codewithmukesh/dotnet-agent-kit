@@ -1,9 +1,9 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
 using ModularSlices.Modularity.Events;
 using ModularSlices.Modules.Orders;
 using ModularSlices.Modules.Orders.Features.Common;
 using ModularSlices.Modules.Orders.Features.PlaceOrder;
-using Npgsql;
 
 namespace ModularSlices.Orders.Tests.Features.PlaceOrder;
 
@@ -115,9 +115,9 @@ public sealed class PlaceOrderTests(ApiFixture fixture) : IAsyncLifetime
 
     private async Task MarkOrdersOutboxPendingAsync()
     {
-        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await using var connection = new SqlConnection(fixture.ConnectionString);
         await connection.OpenAsync(Ct);
-        await using var command = new NpgsqlCommand("UPDATE orders.outbox_messages SET processed_at = NULL", connection);
+        await using var command = new SqlCommand("UPDATE orders.OutboxMessages SET ProcessedAt = NULL", connection);
         Assert.Equal(1, await command.ExecuteNonQueryAsync(Ct));
     }
 

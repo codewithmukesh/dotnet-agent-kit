@@ -18,7 +18,7 @@ global using Microsoft.EntityFrameworkCore;
 global using Microsoft.Extensions.DependencyInjection.Extensions;
 global using Microsoft.Extensions.Options;
 global using Samples;
-global using Testcontainers.PostgreSql;
+global using Testcontainers.MsSql;
 global using Xunit;
 global using System.Globalization;
 global using System.Security.Claims;

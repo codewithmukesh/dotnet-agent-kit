@@ -1,4 +1,4 @@
-// One PostgreSQL container and one API for the whole test assembly; each test resets the data.
+// One SQL Server container and one API for the whole test assembly; each test resets the data.
 [assembly: AssemblyFixture(typeof(ApiFixture))]
 
 // Tests in this assembly share that database, so they run one at a time: a reset in one test class

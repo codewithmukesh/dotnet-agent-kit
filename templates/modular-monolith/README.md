@@ -33,13 +33,13 @@ This template configures Claude Code to:
 - Declare a permission on every endpoint
 - Run separate Api, Worker and Migrator hosts under Aspire
 - Build with warnings as errors, latest analyzers, nullable on and locked restores
-- Test every feature through HTTP against real PostgreSQL (Testcontainers), covering success, permission refusal, validation refusal and cross-tenant access, plus architecture tests that prove their own rules
+- Test every feature through HTTP against real SQL Server (Testcontainers), covering success, permission refusal, validation refusal and cross-tenant access, plus architecture tests that prove their own rules
 
 ## Customization
 
 ### Database
 
-The template uses one PostgreSQL database with a schema per module. To use SQL Server, swap the provider in `AddModuleDbContext` and replace the `FOR UPDATE SKIP LOCKED` query in the outbox dispatcher with `WITH (UPDLOCK, READPAST, ROWLOCK)`. Separate databases per module are possible but rarely worth the operational cost while the app is one deployable.
+The template uses one SQL Server database with a schema per module. To use PostgreSQL, swap the provider in `AddModuleDbContext` (Npgsql), map `IVersioned` to `xmin`, and replace the `WITH (UPDLOCK, READPAST, ROWLOCK)` query in the outbox dispatcher with `FOR UPDATE SKIP LOCKED`. Separate databases per module are possible but rarely worth the operational cost while the app is one deployable.
 
 ### External messaging
 

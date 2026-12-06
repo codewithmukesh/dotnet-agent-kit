@@ -4,7 +4,7 @@ description: >
   Entity Framework Core 10: DbContext configuration, named query filters,
   complex types, LeftJoin/RightJoin, compiled queries, ExecuteUpdateAsync,
   keyset pagination, and adding EF Core or a provider package. Use for "EF Core",
-  "add EF Core", "Npgsql", "DbContext", "N+1", "AsNoTracking",
+  "add EF Core", "SQL Server", "Npgsql", "DbContext", "N+1", "AsNoTracking",
   "named query filter", "LeftJoin", "split query". Do NOT use for adding or
   applying migrations or upgrading existing packages (use migrate), caching results (use
   caching), or per-module DbContext layout (use modular-slices).
@@ -68,12 +68,12 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
 # reproducible restores and needs an opt-in under central package management).
 dotnet package search Microsoft.EntityFrameworkCore --exact-match
 dotnet add package Microsoft.EntityFrameworkCore --version <newest 10.0.x>
-dotnet add package Npgsql.EntityFrameworkCore.PostgreSQL --version <newest 10.0.x>
+dotnet add package Microsoft.EntityFrameworkCore.SqlServer --version <newest 10.0.x>  # kit default provider
 ```
 
 ```csharp
 builder.Services.AddDbContext<AppDbContext>((sp, options) => options
-    .UseNpgsql(builder.Configuration.GetConnectionString("Default"))
+    .UseSqlServer(builder.Configuration.GetConnectionString("Default"))
     .AddInterceptors(sp.GetRequiredService<AuditInterceptor>()));
 ```
 
@@ -122,7 +122,7 @@ var orders = await db.Orders
     .ToListAsync(ct);
 
 // Or make it the default; opt out per query with AsSingleQuery()
-options.UseNpgsql(cs, npgsql => npgsql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery));
+options.UseSqlServer(cs, sql => sql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery));
 ```
 
 Why: split queries trade one round trip for N, and the data can change between them. Take that trade only when row multiplication is the bigger cost.

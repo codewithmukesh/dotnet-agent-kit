@@ -66,7 +66,7 @@ The version ranges below (e.g., "13.x") indicate the **minimum recommended major
 
 ### Entity Framework Core
 
-- **Package:** `Microsoft.EntityFrameworkCore` (10.x), provider package (e.g., `Microsoft.EntityFrameworkCore.SqlServer`, `Npgsql.EntityFrameworkCore.PostgreSQL`)
+- **Package:** `Microsoft.EntityFrameworkCore` (10.x), provider package (`Microsoft.EntityFrameworkCore.SqlServer` by default; `Npgsql.EntityFrameworkCore.PostgreSQL` for PostgreSQL)
 - **Rationale:** First-party ORM with LINQ-to-SQL translation, migrations, change tracking, interceptors, and deep ASP.NET Core integration. Best productivity-to-performance ratio for most applications. See ADR-003.
 - **When NOT to use:** For read-heavy reporting dashboards where raw SQL or Dapper gives simpler, faster queries. For bulk insert/update scenarios (use EF Core bulk extensions or raw SQL). If your database is not relational (use the appropriate NoSQL SDK). If you are writing a performance-critical hot path measured in microseconds.
 
@@ -107,7 +107,7 @@ The version ranges below (e.g., "13.x") indicate the **minimum recommended major
 
 ### Testcontainers
 
-- **Package:** `Testcontainers` (4.x), plus module packages (e.g., `Testcontainers.PostgreSql`, `Testcontainers.MsSql`)
+- **Package:** `Testcontainers` (4.x), plus module packages (e.g., `Testcontainers.MsSql` for the default SQL Server, `Testcontainers.PostgreSql`)
 - **Rationale:** Spin up real databases, message brokers, and other infrastructure in Docker for integration tests. No more shared test databases or mocking infrastructure. Deterministic, isolated, CI-friendly.
 - **When NOT to use:** In CI environments without Docker support. For pure unit tests where an in-memory provider or mock is faster and sufficient. If test execution time is critical and container startup latency (even a few seconds) is unacceptable.
 
@@ -135,15 +135,15 @@ The version ranges below (e.g., "13.x") indicate the **minimum recommended major
 
 ### Built-in per-module outbox and inbox (Recommended Default)
 
-- **Package:** none (your own code on EF Core + PostgreSQL)
+- **Package:** none (your own code on EF Core + SQL Server)
 - **Rationale:** Inside one deployable, modules publish integration events with `db.Publish(evt, clock)`, which writes an outbox row in the same transaction as the business change. A `BackgroundService` in the Worker host delivers due events to `IEventConsumer<T>` implementations, each committed together with an inbox row so the effect happens once. No broker, no messaging library, and the same transaction guarantees a library outbox gives you. Full code: `skills/modular-slices/references/outbox.md`.
 - **When NOT to use:** When events must leave the process (another service or system consumes them). Keep the outbox and forward from it to a broker, using one of the options below.
 
 ### Hangfire (Scheduled and Recurring Jobs)
 
-- **Package:** `Hangfire.Core`, `Hangfire.AspNetCore`, `Hangfire.PostgreSql`
+- **Package:** `Hangfire.Core`, `Hangfire.AspNetCore`, `Hangfire.SqlServer`
 - **License:** LGPL 3.0 for the core (free for commercial use); Hangfire Pro is paid but not needed for normal use
-- **Rationale:** Cron schedules, retries, and a dashboard for "run this every night" work, stored in the same PostgreSQL database. Runs in the Worker host. Each module registers its own recurring jobs.
+- **Rationale:** Cron schedules, retries, and a dashboard for "run this every night" work, stored in the same SQL Server database. Runs in the Worker host. Each module registers its own recurring jobs.
 - **When NOT to use:** For one or two simple loops, a `BackgroundService` with `PeriodicTimer` is enough. For reacting to events, use the outbox, not a job.
 
 ### Azure Service Bus / RabbitMQ clients (External Brokers)
@@ -219,7 +219,7 @@ The version ranges below (e.g., "13.x") indicate the **minimum recommended major
 
 ### Aspire (17.x)
 
-- **Package:** `Aspire.Hosting.AppHost` (the AppHost orchestrator), plus integration packages (e.g., `Aspire.Npgsql.EntityFrameworkCore.PostgreSQL`). ServiceDefaults is a project template that Aspire tooling generates, not a NuGet package.
+- **Package:** `Aspire.Hosting.AppHost` (the AppHost orchestrator), plus integration packages (e.g., `Aspire.Hosting.SqlServer` in the AppHost, `Aspire.Microsoft.EntityFrameworkCore.SqlServer` in a service). ServiceDefaults is a project template that Aspire tooling generates, not a NuGet package.
 - **Rationale:** Orchestration, service discovery, health checks, and telemetry for cloud-native apps. Dashboard for local development. Simplifies configuration of databases, caches, and message brokers.
 - **Aspire 17 (2026-11-17):** Requires .NET 10. The product is just **Aspire** ([aspire.dev](https://aspire.dev)), formerly ".NET Aspire", and is polyglot with first-class Python and JavaScript/TypeScript support alongside .NET. The `aspire` CLI is now the primary interface (purpose-built for AI coding agents: detached mode, structured output, health-check blocking). Single-file AppHosts are supported — no project file needed, package references via `#:package` directives. `Aspire.AppHost.Sdk`, `AddProject<T>` and `AddCSharpApp` are deprecated in 17.0 (ASPIRE012): an AppHost is a `Microsoft.NET.Sdk` project with `Aspire.Hosting.AppHost` + `Aspire.Hosting.Dotnet`, adding projects by path with `AddDotnetProject`, started with `aspire run`.
 - **When NOT to use:** For single-project applications with no external dependencies. If your deployment target does not support container orchestration. If you are deploying to a platform with its own service mesh and discovery (and Aspire adds duplication).

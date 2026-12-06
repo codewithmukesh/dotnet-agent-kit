@@ -124,12 +124,12 @@ services:
       - "5000:8080"
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
-      - ConnectionStrings__Default=Host=postgres;Database=myapp;Username=postgres;Password=postgres
+      - ConnectionStrings__Default=Server=sqlserver,1433;Database=myapp;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=true
       - ConnectionStrings__Redis=redis:6379
     depends_on:
-      postgres:
+      sqlserver:
         condition: service_healthy
-  # Add postgres/redis services with healthcheck — standard boilerplate
+  # Add sqlserver (mcr.microsoft.com/mssql/server:2022-latest, ACCEPT_EULA=Y) and redis with healthchecks
 ```
 
 ### Optimized Build with .slnx

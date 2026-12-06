@@ -16,7 +16,7 @@ Property-based testing (CsCheck, FsCheck), Aspire end-to-end tests with `Distrib
 ## Core Principles
 
 1. **Integration tests are the highest-value tests** — A single `WebApplicationFactory` test covers routing, binding, validation, business logic, and persistence in one shot. Start here before writing unit tests.
-2. **Real databases in tests** — Use Testcontainers to spin up real PostgreSQL/SQL Server instances. In-memory providers hide real bugs (transactions, constraints, SQL generation).
+2. **Real databases in tests** — Use Testcontainers to spin up a real SQL Server (the kit default; PostgreSQL works the same way). In-memory providers hide real bugs (transactions, constraints, SQL generation).
 3. **AAA pattern is mandatory** — Every test has three clearly separated sections: Arrange, Act, Assert. No mixing.
 4. **Test behavior, not implementation** — Tests should survive refactoring. Test what the system does, not how it does it.
 
@@ -70,7 +70,7 @@ The highest-value test pattern. Tests the full HTTP pipeline.
 // Fixtures/ApiFixture.cs
 public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18").Build();
+    private readonly MsSqlContainer _sqlServer = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -79,14 +79,14 @@ public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
             // Replace the real DB with Testcontainers
             services.RemoveAll<DbContextOptions<AppDbContext>>();
             services.AddDbContext<AppDbContext>(options =>
-                options.UseNpgsql(_postgres.GetConnectionString()));
+                options.UseSqlServer(_sqlServer.GetConnectionString()));
         });
     }
 
     // xUnit v3: IAsyncLifetime.InitializeAsync returns ValueTask (v2 used Task)
     public async ValueTask InitializeAsync()
     {
-        await _postgres.StartAsync();
+        await _sqlServer.StartAsync();
 
         // Apply migrations
         using var scope = Services.CreateScope();
@@ -98,7 +98,7 @@ public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     // ValueTask DisposeAsync that WebApplicationFactory already provides
     public override async ValueTask DisposeAsync()
     {
-        await _postgres.DisposeAsync();
+        await _sqlServer.DisposeAsync();
         await base.DisposeAsync();
     }
 }
@@ -146,7 +146,7 @@ public class CreateOrderTests(ApiFixture fixture) : IClassFixture<ApiFixture>
 ### Testcontainers for Real Database Testing
 
 ```csharp
-// For SQL Server
+// For SQL Server (default)
 private readonly MsSqlContainer _mssql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
 
 // For PostgreSQL
@@ -266,7 +266,7 @@ services.AddDbContext<AppDbContext>(options =>
 
 // GOOD — Testcontainers with real database
 services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(testContainer.GetConnectionString()));
+    options.UseSqlServer(testContainer.GetConnectionString()));
 ```
 
 ### Don't Test Implementation Details

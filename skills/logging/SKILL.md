@@ -111,7 +111,7 @@ Why middleware: the property is pushed once and attaches to every event in the r
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 builder.Services.AddHealthChecks()
-    .AddNpgSql(builder.Configuration.GetConnectionString("Default")!,
+    .AddSqlServer(builder.Configuration.GetConnectionString("Default")!,
         name: "database", tags: ["ready"])
     .AddRedis(builder.Configuration.GetConnectionString("Redis")!,
         name: "redis", tags: ["ready"]);

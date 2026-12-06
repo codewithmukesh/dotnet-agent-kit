@@ -8,10 +8,10 @@ namespace ModularSlices.Modules.Catalog.Persistence;
 /// </summary>
 internal sealed class CatalogDbContextFactory : IDesignTimeDbContextFactory<CatalogDbContext>
 {
-    public CatalogDbContext CreateDbContext(string[] args) =>
-        new(new DbContextOptionsBuilder<CatalogDbContext>()
-            .UseNpgsql("Host=localhost;Database=design_time", npgsql =>
-                npgsql.MigrationsHistoryTable("__ef_migrations", ModuleDbContext.SchemaFor(typeof(CatalogDbContext))))
-            .UseSnakeCaseNamingConvention()
-            .Options);
+    public CatalogDbContext CreateDbContext(string[] args)
+    {
+        var options = new DbContextOptionsBuilder<CatalogDbContext>();
+        options.UseModuleSqlServer<CatalogDbContext>("Server=localhost;Database=design_time");
+        return new(options.Options);
+    }
 }

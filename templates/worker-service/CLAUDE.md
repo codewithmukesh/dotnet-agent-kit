@@ -12,8 +12,8 @@ This is a .NET 10 Worker Service that runs long-lived background tasks. It may p
 - **BackgroundService / IHostedService** — hosting model for background workers
 - **Azure Service Bus / RabbitMQ .NET clients** (optional) — message consumption from an external broker; MassTransit only if you need sagas and hold a v9+ licence
 - **Serilog** — structured logging with console and sink targets
-- **Hangfire** with PostgreSQL storage (optional) — recurring/scheduled job processing
-- **Entity Framework Core** (optional) — data access with PostgreSQL/SQL Server
+- **Hangfire** with SQL Server storage (optional) — recurring/scheduled job processing
+- **Entity Framework Core** (optional) — data access with SQL Server (default) or PostgreSQL
 - **Polly** — resilience and retry policies for transient failures
 - **xUnit v3** + **Testcontainers** — testing
 

@@ -1,6 +1,6 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
-var db = builder.AddPostgres("postgres")
+var db = builder.AddSqlServer("sql")
     .WithDataVolume()
     .AddDatabase("app");
 

@@ -9,14 +9,21 @@ public static class ModuleDbContextExtensions
     public static IServiceCollection AddModuleDbContext<TContext>(this IServiceCollection services)
         where TContext : ModuleDbContext
     {
-        var schema = ModuleDbContext.SchemaFor(typeof(TContext));
         services.AddSingleton(new ModuleContext(typeof(TContext)));
         services.AddDbContext<TContext>((provider, options) =>
-        {
-            var connectionString = provider.GetRequiredService<IConfiguration>().GetConnectionString("app");
-            options.UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__ef_migrations", schema))
-                   .UseSnakeCaseNamingConvention();
-        });
+            options.UseModuleSqlServer<TContext>(provider.GetRequiredService<IConfiguration>().GetConnectionString("app")));
         return services;
+    }
+
+    /// <summary>
+    /// SQL Server with the migration history table in the module's schema. Shared by the hosts and the
+    /// design-time factories, so "dotnet ef" builds exactly the model the hosts run.
+    /// </summary>
+    public static DbContextOptionsBuilder UseModuleSqlServer<TContext>(this DbContextOptionsBuilder options, string? connectionString)
+        where TContext : ModuleDbContext
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        var schema = ModuleDbContext.SchemaFor(typeof(TContext));
+        return options.UseSqlServer(connectionString, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", schema));
     }
 }

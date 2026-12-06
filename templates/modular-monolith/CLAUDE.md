@@ -12,10 +12,10 @@ Load the `modular-slices` skill before changing structure, adding a module or ad
 
 - **.NET 10** / C# 14, `net10.0`
 - **ASP.NET Core Minimal APIs**: one `IEndpoint` per feature, discovered per module; handlers return `TypedResults` unions
-- **Entity Framework Core 10** + PostgreSQL (Npgsql): one `DbContext` and one schema per module
+- **Entity Framework Core 10** + SQL Server (`Microsoft.EntityFrameworkCore.SqlServer`): one `DbContext` and one schema per module, `rowversion` for optimistic concurrency
 - **FluentValidation**: one endpoint filter runs every request validator
 - **Built-in outbox/inbox** per module, delivered by a background worker; **Hangfire** for scheduled jobs
-- **Aspire**: AppHost runs Postgres, Migrator, Api and Worker
+- **Aspire**: AppHost runs SQL Server, Migrator, Api and Worker
 - **xUnit v3** + **Testcontainers** + **WebApplicationFactory** for tests
 
 No mediator, no `Result<T>` library, no repositories, no messaging library.
@@ -146,7 +146,7 @@ internal sealed class PlaceOrderHandler(OrdersDbContext db, ICatalog catalog, Ti
 
 ## Testing
 
-- Integration tests through HTTP with `WebApplicationFactory<Program>` and a real PostgreSQL container from Testcontainers, one container per test assembly (`[assembly: AssemblyFixture(typeof(ApiFixture))]`), data reset before each test.
+- Integration tests through HTTP with `WebApplicationFactory<Program>` and a real SQL Server container from Testcontainers (`Testcontainers.MsSql`), one container per test assembly (`[assembly: AssemblyFixture(typeof(ApiFixture))]`), data reset before each test.
 - No mocking frameworks for our own code and no in-memory or SQLite database. Run the real modules; set up data through the other modules' APIs.
 - Every feature has at least: a success test, a permission-refusal test (403), a validation-refusal test (400 `validation-failed`), and, if the app is multi-tenant, a cross-tenant test (404). Add one test per business error code.
 - Tests deliver events by calling `IOutboxDispatcher.DispatchPendingAsync`, then assert the consumer's effect through its module's API.

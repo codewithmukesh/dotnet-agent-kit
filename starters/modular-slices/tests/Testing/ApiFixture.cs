@@ -1,45 +1,47 @@
-using Npgsql;
+using Microsoft.Data.SqlClient;
 using Respawn;
 using Respawn.Graph;
-using Testcontainers.PostgreSql;
+using Testcontainers.MsSql;
 using Xunit;
 
 namespace ModularSlices.Testing;
 
 /// <summary>
-/// One PostgreSQL container and one API per test assembly (registered with [assembly: AssemblyFixture]).
+/// One SQL Server container and one API per test assembly (registered with [assembly: AssemblyFixture]).
 /// Tests reset the data, never the container.
 /// </summary>
 public sealed class ApiFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    private readonly MsSqlContainer sqlServer = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
     private Respawner? respawner;
 
     public ApiFactory Factory { get; private set; } = null!;
 
-    public string ConnectionString => postgres.GetConnectionString();
+    /// <summary>The "app" database, not master: migrations create it, as they do in production.</summary>
+    public string ConnectionString { get; private set; } = null!;
 
     public async ValueTask InitializeAsync()
     {
-        await postgres.StartAsync();
+        await sqlServer.StartAsync();
+        ConnectionString = new SqlConnectionStringBuilder(sqlServer.GetConnectionString()) { InitialCatalog = "app" }.ConnectionString;
         Factory = new ApiFactory(ConnectionString);
         await Factory.MigrateAsync();   // same code path as the Migrator host
 
-        await using var connection = new NpgsqlConnection(ConnectionString);
+        await using var connection = new SqlConnection(ConnectionString);
         await connection.OpenAsync();
         var schemas = Factory.ModuleSchemas;
         respawner = await Respawner.CreateAsync(connection, new RespawnerOptions
         {
-            DbAdapter = DbAdapter.Postgres,
+            DbAdapter = DbAdapter.SqlServer,
             SchemasToInclude = schemas,
-            TablesToIgnore = [.. schemas.Select(schema => new Table(schema, "__ef_migrations"))],
+            TablesToIgnore = [.. schemas.Select(schema => new Table(schema, "__EFMigrationsHistory"))],
         });
     }
 
     /// <summary>Empties every module table. Call at the start of each test.</summary>
     public async Task ResetAsync()
     {
-        await using var connection = new NpgsqlConnection(ConnectionString);
+        await using var connection = new SqlConnection(ConnectionString);
         await connection.OpenAsync();
         await respawner!.ResetAsync(connection);
     }
@@ -47,6 +49,6 @@ public sealed class ApiFixture : IAsyncLifetime
     public async ValueTask DisposeAsync()
     {
         await Factory.DisposeAsync();
-        await postgres.DisposeAsync();
+        await sqlServer.DisposeAsync();
     }
 }

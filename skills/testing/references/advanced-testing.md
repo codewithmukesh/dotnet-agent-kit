@@ -256,7 +256,7 @@ public sealed class SmokeTests(AppFixture fixture) : IClassFixture<AppFixture>
 **Why:** starting the whole app takes seconds to minutes, so one fixture per class (or an `ICollectionFixture` across classes) amortizes it. `WaitAsync(timeout, ct)` on every step turns a hung container pull into a clear failure instead of a stuck CI job. `WaitForResourceHealthyAsync` is only a meaningful signal when the resource has a health check (`WithHttpHealthCheck`). `TestContext.Current.CancellationToken` stops the work when the run is cancelled.
 
 Notes:
-- Resources with containers (Postgres, Redis) need Docker running, same as Testcontainers.
+- Resources with containers (SQL Server, Redis) need Docker running, same as Testcontainers.
 - xUnit does not capture the app's `ILogger` output; add `builder.Services.AddLogging(...)` with a test-output sink when debugging startup failures.
 - Tests share one live app: give each test its own data (unique IDs) and never assume an empty database.
 
